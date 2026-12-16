@@ -1,100 +1,44 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { World } from './World'
+import { Wizard } from './Wizard'
+import type { WorldInfo } from './types'
+import { worldsRepo } from './data/repos'
 
-// Элемент панели документов: карточки, инструменты и папки в одном дереве (наше решение по папкам).
-type Kind = 'folder' | 'card' | 'map' | 'canvas' | 'timeline' | 'tree'
-interface Doc { id: string; title: string; kind: Kind; parentId: string | null }
-
-const GLYPH: Record<Kind, string> = { folder: '▸', card: '◆', map: '◍', canvas: '▦', timeline: '≡', tree: '⑂' }
-const TITLE: Record<Exclude<Kind, 'folder'>, string> = { card: 'Новая карточка', map: 'Новая карта', canvas: 'Новый холст', timeline: 'Новая хронология', tree: 'Новое дерево отношений' }
-
-let seq = 0
-const uid = () => `d${++seq}`
 
 export function App() {
-  const [docs, setDocs] = useState<Doc[]>([])
-  const [open, setOpen] = useState<Record<string, boolean>>({})
-  const [active, setActive] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
-  const [sidebar, setSidebar] = useState(true)
-  const [tab, setTab] = useState<'world' | 'quill' | 'wiki'>('world')
-
-  const add = (kind: Kind) => {
-    const d: Doc = { id: uid(), kind, parentId: null, title: kind === 'folder' ? 'Новая папка' : TITLE[kind] }
-    setDocs(p => [...p, d]); setActive(d.id)
-  }
-  const words = 0
-  const q = query.trim().toLowerCase()
-  const visible = useMemo(() => (q ? docs.filter(d => d.title.toLowerCase().includes(q)) : docs), [docs, q])
-
-  const renderLevel = (parent: string | null, depth: number): JSX.Element[] =>
-    visible.filter(d => (q ? true : d.parentId === parent)).flatMap(d => {
-      const isFolder = d.kind === 'folder'
-      return [
-        <li key={d.id}>
-          <div className={'row' + (active === d.id ? ' active' : '')} style={{ paddingLeft: 6 + depth * 14 }}>
-            <button className="thumb" aria-label={isFolder ? 'Развернуть' : 'Тип'} onClick={() => isFolder && setOpen(o => ({ ...o, [d.id]: !o[d.id] }))}>
-              {isFolder && open[d.id] ? '▾' : GLYPH[d.kind]}
-            </button>
-            <button className="name" onClick={() => setActive(d.id)}>{d.title}</button>
-            <button className="more" aria-label="Больше действий">⋯</button>
-          </div>
-        </li>,
-        ...(isFolder && open[d.id] && !q ? renderLevel(d.id, depth + 1) : []),
-      ]
-    })
-
-  const current = docs.find(d => d.id === active)
+  const [worlds, setWorlds] = useState<WorldInfo[]>([])
+  const [screen, setScreen] = useState<'where' | 'wizard' | string>('where')
+  useEffect(() => { worldsRepo.list().then(setWorlds) }, [])
+  const current = worlds.find(w => w.id === screen)
 
   return (
-    <div className="frame">
-      <header className="topbar">
-        <button className="tab icon" aria-label={sidebar ? 'Скрыть боковую панель' : 'Развернуть боковую панель'} onClick={() => setSidebar(s => !s)}>☰</button>
-        <div className="world glass" style={{ borderRadius: '.5rem' }}>◈ Новый мир</div>
-        <nav role="tablist" aria-label="Вкладки мира" style={{ display: 'flex', gap: 4 }}>
-          {([['world', 'Мир'], ['quill', 'Quill'], ['wiki', 'Wiki']] as const).map(([k, label]) => (
-            <button key={k} role="tab" className="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>
-          ))}
-          <button className="tab icon" aria-label="Новая вкладка">+</button>
-        </nav>
+    <div className="app">
+      <nav className="rail" aria-label="Разделы">
+        <button className="rbtn logo" aria-label="Главная" onClick={() => setScreen('where')}>◐</button>
+        <button className="rbtn" title="Миры" aria-label="Миры" onClick={() => setScreen('where')}>▤</button>
+        <button className="rbtn" title="Студия" aria-label="Студия" disabled>⛶</button>
+        <button className="rbtn" title="Обзор" aria-label="Обзор" disabled>⌕</button>
+        <button className="rbtn" title="Кампании" aria-label="Кампании" disabled>◎</button>
         <span className="spacer" />
-        <button className="ctl">Обратная связь</button>
-      </header>
-
-      <main className="body">
-        <aside className={'sidebar glass' + (sidebar ? '' : ' closed')}>
-          <div className="sb-head">
-            <input className="search" role="searchbox" placeholder="Поиск документов…" value={query} onChange={e => setQuery(e.target.value)} />
-            <button className="sq" aria-label="Фильтровать и сортировать">⇅</button>
-            <button className="sq" aria-label="Новая папка" onClick={() => add('folder')}>▢＋</button>
-          </div>
-          <ul className="list">
-            {docs.length === 0 && <li className="muted" style={{ padding: '10px 8px', fontSize: '.8125rem' }}>Документов пока нет.</li>}
-            {renderLevel(null, 0)}
-          </ul>
-          <div className="sb-foot">
-            <button className="pill primary" onClick={() => add('card')}>Карточка</button>
-            <button className="pill" onClick={() => add('map')}>Карта</button>
-            <button className="pill" onClick={() => add('canvas')}>Холст</button>
-            <button className="pill" aria-label="Больше" onClick={() => add('timeline')}>⋯</button>
-          </div>
-        </aside>
-
-        <section className={'home glass' + (sidebar ? '' : ' full')} aria-label="Главная мира">
-          {tab !== 'world' ? <p className="muted">Раздел «{tab === 'quill' ? 'Quill' : 'Wiki'}» ещё не реализован.</p> : current ? (
-            <><h1>{current.title}</h1><p className="muted">Редактор этого типа будет в отдельном модуле.</p></>
-          ) : (
-            <>
-              <h1>Новый мир</h1>
-              <div className="stats">
-                <div className="stat"><b>{words}</b><span className="muted">слов</span></div>
-                <div className="stat"><b>{docs.filter(d => d.kind !== 'folder').length}</b><span className="muted">документов</span></div>
-                <div className="stat"><b>0</b><span className="muted">связей</span></div>
+        <button className="rbtn" title="Новый мир" aria-label="Новый мир" onClick={() => setScreen('wizard')}>＋</button>
+      </nav>
+      {screen === 'wizard' ? <Wizard onCancel={() => setScreen('where')} onDone={async w => { await worldsRepo.create(w); setWorlds(await worldsRepo.list()); setScreen(w.id) }} />
+        : current ? <World key={current.id} world={current} onExit={() => setScreen('where')} />
+        : (
+          <div className="stage night">
+            <div>
+              <h2>Куда?</h2>
+              <div className="worlds">
+                {worlds.map(w => <button key={w.id} className="wcard glass" onClick={() => setScreen(w.id)}><span className="avatar lg">{w.name[0]}</span><b>{w.name}</b><span className="muted">{w.genre}</span></button>)}
               </div>
-              <div className="path"><b>Путь миростроителя</b><p className="muted" style={{ margin: '4px 0 0' }}>Создайте карточку, карту или хронологию: кнопки внизу боковой панели.</p></div>
-            </>
-          )}
-        </section>
-      </main>
+              <div className="nav">
+                <button className="pillbtn" onClick={() => setScreen('wizard')}>Новый мир</button>
+                <button className="pillbtn" disabled>Новая кампания</button>
+                <button className="pillbtn" disabled>Новый Quill</button>
+              </div>
+            </div>
+          </div>
+        )}
     </div>
   )
 }
