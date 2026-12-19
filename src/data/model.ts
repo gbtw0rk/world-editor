@@ -2,7 +2,7 @@ import type { WorldInfo } from '../types'
 export type Id = string
 export interface Stamped { id: Id; worldId: Id; createdAt: number; updatedAt: number }
 
-export interface WorldRec extends WorldInfo { mainCalendarId: Id; coverMediaId?: Id; createdAt: number; updatedAt: number }
+export interface WorldRec extends WorldInfo { mainCalendarId: Id; coverMediaId?: Id; /** Когда в мир добавлены начальные типы (повторно не добавляются, даже если пользователь их удалил). */ typesSeededAt?: number; createdAt: number; updatedAt: number }
 
 export type ItemKind = 'folder' | 'card' | 'document' | 'map' | 'canvas' | 'timeline' | 'tree'
 /** Единое дерево: папки, карточки, документы и инструменты. archivedAt задан, пока элемент в архиве. */
@@ -17,7 +17,7 @@ export interface Item extends Stamped {
 export interface ItemData { itemId: Id; data: unknown }   // тяжёлые данные инструментов
 
 export interface CardType extends Stamped { parentId: Id | null; name: string; icon?: string; color?: string; archivedAt?: number }
-export type PropType = 'text' | 'select' | 'multiselect' | 'number' | 'date' | 'link' | 'links' | 'url' | 'file' | 'color' | 'bool'
+export type PropType = 'text' | 'longtext' | 'select' | 'multiselect' | 'number' | 'date' | 'link' | 'links' | 'url' | 'file' | 'color' | 'bool'
 export interface PropertyDef extends Stamped { name: string; type: PropType; config: Record<string, unknown>; scope: 'global' | 'type'; ownerTypeId?: Id; archivedAt?: number }
 export interface TypeProp { typeId: Id; propertyId: Id; order: number; overrides?: Record<string, unknown> }
 export interface Template extends Stamped { typeId: Id; name: string; mode: 'managed' | 'free'; layout: unknown }
@@ -28,7 +28,8 @@ export interface RelationType extends Stamped {
   maxFrom?: number; maxTo?: number; validation: 'block' | 'warn'; color?: string
 }
 export interface Relation extends Stamped { typeId: Id; fromId: Id; toId: Id; note?: string; start?: FDate; end?: FDate; startKey?: number; endKey?: number; props?: Record<Id, unknown> }
-export interface Mention { id: Id; worldId: Id; fromId: Id; toId: Id }
+/** via: откуда связь. 'text' пересобирается по тексту, 'prop' идёт из свойства-ссылки (propertyId) и при пересборке текста не трогается. */
+export interface Mention { id: Id; worldId: Id; fromId: Id; toId: Id; via?: 'text' | 'prop'; propertyId?: Id }
 export interface Tag extends Stamped { name: string; color?: string }
 export interface ItemTag { itemId: Id; tagId: Id }
 export interface Media extends Stamped { kind: 'image' | 'audio' | 'video' | 'file'; mime: string; size: number; hash: string; blob: Blob; name: string }
@@ -48,3 +49,5 @@ export interface Calendar extends Stamped {
 }
 export type Precision = 'year' | 'month' | 'day' | 'time'
 export interface FDate { calendarId: Id; year: number; month?: number; day?: number; minutes?: number; precision: Precision }
+/** Значение свойства «Дата»: точка или период, с ключами сортировки в шкале основного календаря. */
+export interface DateValue { date: FDate; endDate?: FDate; key: number; endKey?: number }

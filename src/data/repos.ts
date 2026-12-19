@@ -1,6 +1,7 @@
 import { db } from './db'
 import { uuid7 } from './id'
 import { gregorian } from './calendar'
+import { seedStandardTypes } from './seed'
 import type { Id, Item, ItemKind, WorldRec } from './model'
 import type { WorldInfo } from '../types'
 
@@ -12,7 +13,8 @@ export const worldsRepo = {
     const cal = gregorian(info.id), t = now()
     const rec: WorldRec = { ...info, mainCalendarId: cal.id, createdAt: t, updatedAt: t }
     await db.transaction('rw', db.worlds, db.calendars, async () => { await db.calendars.add(cal); await db.worlds.add(rec) })
-    return rec
+    await seedStandardTypes(rec.id)
+    return (await db.worlds.get(rec.id)) ?? rec
   },
 }
 
