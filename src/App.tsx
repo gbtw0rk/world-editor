@@ -4,7 +4,6 @@ import { Wizard } from './Wizard'
 import type { WorldInfo } from './types'
 import { worldsRepo } from './data/repos'
 
-
 export function App() {
   const [worlds, setWorlds] = useState<WorldInfo[]>([])
   const [screen, setScreen] = useState<'where' | 'wizard' | string>('where')

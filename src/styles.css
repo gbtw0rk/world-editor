@@ -1,4 +1,3 @@
-/* Дизайн-токены, снятые с сохранённых страниц VVD (светлая и тёмная темы). */
 :root {
   --background:#fff; --foreground:#171717; --muted-foreground:#171717cc;
   --secondary:#f4f4f5; --card:#fff; --popover:#fff; --primary:#18181b; --primary-foreground:#fafafa;
@@ -31,16 +30,13 @@ button,input{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 
-/* Фон мира: заглушка вместо изображения (в VVD это размытая картинка мира) */
 .frame{position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden;
   background:radial-gradient(120% 90% at 20% 0%,#5f87a6 0%,#3b5a72 35%,#1d2a22 100%)}
 
-/* «Стекло»: полупрозрачная панель с блюром, тонкой кромкой и зерном */
 .glass{background:color-mix(in oklch,var(--popover) var(--glass-density),transparent);
   -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
   border:1px solid var(--glass-edge);box-shadow:var(--shadow-panel);position:relative}
 
-/* Верхняя панель */
 .topbar{display:flex;align-items:center;gap:6px;padding:6px 6px 0;flex-shrink:0;z-index:20}
 .tab{display:flex;align-items:center;gap:6px;height:var(--tab-bar-height);padding:0 10px;border-radius:.5rem;
   font-family:var(--font-ui);font-size:var(--tab-bar-font-size);color:var(--muted-foreground);transition:background .15s,color .15s}
@@ -52,7 +48,6 @@ button{background:none;border:0;cursor:pointer}
 .ctl{height:var(--tab-bar-control-size);padding:0 10px;border-radius:.25rem;font-family:var(--font-ui);font-size:.75rem;color:var(--muted-foreground)}
 .ctl:hover{background:var(--secondary);color:var(--foreground)}
 
-/* Рабочая область и боковая панель */
 .body{position:relative;flex:1;min-height:0}
 .sidebar{position:absolute;top:6px;bottom:6px;left:6px;width:var(--sidebar-w);border-radius:.75rem;display:flex;flex-direction:column;overflow:hidden;
   transition:transform .4s var(--ease-chrome),opacity .2s}
@@ -71,7 +66,6 @@ button{background:none;border:0;cursor:pointer}
 .pill{flex:1;height:28px;border-radius:.5rem;font-family:var(--font-ui);font-size:.75rem;background:var(--neutral-a3)}
 .pill:hover{background:var(--neutral-a5)} .pill.primary{background:var(--primary);color:var(--primary-foreground);flex:1.4}
 
-/* Главная мира */
 .home{position:absolute;inset:6px 6px 6px calc(var(--sidebar-w) + 12px);transition:left .4s var(--ease-chrome);border-radius:.75rem;padding:28px;overflow:auto}
 .home.full{left:6px}
 .home h1{font-family:var(--font-heading);font-weight:500;font-size:2rem;margin:0 0 4px}
@@ -80,7 +74,6 @@ button{background:none;border:0;cursor:pointer}
 .stat b{display:block;font-family:var(--font-heading);font-size:1.5rem;font-weight:500}
 .path{max-width:420px;border-radius:var(--radius);padding:14px 16px;background:var(--surface-inset)}
 
-/* Оболочка приложения: левая рейка, экраны мастера, главная мира */
 .app{position:relative;height:100%;padding-left:44px;background:#050a10}
 .rail{position:absolute;left:0;top:0;bottom:0;width:44px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;background:#0008;z-index:30}
 .rbtn{width:30px;height:30px;border-radius:.5rem;color:var(--muted-foreground);font-size:1rem}
@@ -119,8 +112,28 @@ button{background:none;border:0;cursor:pointer}
 .task:hover{background:var(--neutral-a3)} .tlabel{flex:1}
 .ticon{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--neutral-a5)}
 
-/* Меню элемента, перетаскивание, архив */
 .menu{position:absolute;right:6px;top:30px;z-index:5;border-radius:.5rem;padding:4px;display:flex;flex-direction:column;min-width:140px}
 .menu button{padding:6px 8px;text-align:left;border-radius:.375rem;font-size:.8125rem} .menu button:hover{background:var(--neutral-a4)}
 .row.drop{outline:1px dashed #5fbf8a;outline-offset:-1px;background:#2f6b4a33}
 .arch{margin:4px 8px;height:26px;border-radius:.5rem;font-family:var(--font-ui);font-size:.75rem;color:var(--muted-foreground)} .arch:hover{background:var(--neutral-a3);color:var(--foreground)}
+
+.modal-back{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0008}
+.modal{width:min(460px,92vw);max-height:86vh;display:flex;flex-direction:column;border-radius:.75rem;background:color-mix(in oklch,var(--popover) 92%,transparent)} .modal.wide{width:min(860px,94vw)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border);font-family:var(--font-ui)}
+.modal-body{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.form{display:flex;flex-direction:column;gap:10px}
+.field{min-width:0;flex:1;height:30px;padding:0 10px;border-radius:.5rem;border:1px solid var(--border);background:var(--surface-inset);font-family:var(--font-ui);font-size:.8125rem;color:var(--foreground)}
+textarea.field{height:auto;padding:6px 10px;resize:vertical} .field.num{width:64px;flex:none}
+.line{display:flex;align-items:center;gap:8px;justify-content:space-between} .line.wrap{flex-wrap:wrap;justify-content:flex-start}
+.typelist{display:flex;flex-direction:column;gap:8px;max-height:240px;overflow:auto}
+.split{display:grid;grid-template-columns:260px 1fr;gap:14px} .pane{display:flex;flex-direction:column;gap:6px;min-width:0}
+.seg-tabs{display:flex;gap:4px}
+.trow{display:flex;align-items:center;gap:6px;min-height:28px;padding-right:6px;border-radius:.5rem} .trow:hover{background:var(--neutral-a3)} .trow.active{background:var(--neutral-a4)}
+.trow .name{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8125rem}
+.trow .more{opacity:0;color:var(--muted-foreground);font-size:.75rem} .trow:hover .more,.trow .more.shown{opacity:1}
+.check{display:flex;align-items:center;gap:4px;font-size:.8125rem}
+.err{color:#e5736b;font-size:.8125rem;margin:0}
+.pblock{max-width:640px;margin-top:18px;border-radius:var(--radius);padding:14px 16px;background:var(--surface-inset);display:flex;flex-direction:column;gap:10px}
+.prow{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center} .plabel{font-size:.8125rem;color:var(--muted-foreground)}
+.pval{min-width:0} .dates{display:flex;flex-wrap:wrap;gap:10px;align-items:center} .dpart{display:inline-flex;align-items:center;gap:6px}
+.small{font-size:.75rem;margin:0}

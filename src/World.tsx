@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import type { WorldInfo } from './types'
 import type { Item, ItemKind } from './data/model'
 import { itemsRepo } from './data/repos'
+import { seedStandardTypes } from './data/seed'
+import { NewCardDialog, TypesManager, PropertyBlock } from './CardUI'
 
-// Элемент панели документов: карточки, инструменты и папки в одном дереве (наше решение по папкам).
 type Kind = ItemKind
 const GLYPH: Record<Kind, string> = { folder: '▸', card: '◆', document: '¶', map: '◍', canvas: '▦', timeline: '≡', tree: '⑂' }
 const TITLE: Record<Exclude<Kind, 'folder'>, string> = { card: 'Новая карточка', document: 'Новый документ', map: 'Новая карта', canvas: 'Новый холст', timeline: 'Новая хронология', tree: 'Новое дерево отношений' }
@@ -28,11 +29,16 @@ export function World({ world, onExit }: { world: WorldInfo; onExit: () => void 
   const [renaming, setRenaming] = useState<string | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropId, setDropId] = useState<string | null>(null)
+  const [newCard, setNewCard] = useState(false)
+  const [manager, setManager] = useState(false)
+  const [rev, setRev] = useState(0)
 
   const reload = async () => { setDocs(await itemsRepo.listActive(world.id)); setArchived(await itemsRepo.listArchive(world.id)) }
-  useEffect(() => { void reload() }, [world.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void reload() }, [world.id])
+  useEffect(() => { void seedStandardTypes(world.id) }, [world.id])
 
   const add = async (kind: Kind) => {
+    if (kind === 'card') { setNewCard(true); return }
     const it = await itemsRepo.create(world.id, kind, kind === 'folder' ? 'Новая папка' : TITLE[kind])
     await reload(); setActive(it.id)
   }
@@ -87,6 +93,7 @@ export function World({ world, onExit }: { world: WorldInfo; onExit: () => void 
           <button className="tab icon sq-tab dim" aria-label="Новая вкладка">+</button>
         </nav>
         <span className="spacer" />
+        <button className="ctl" onClick={() => setManager(true)}>Типы</button>
         <button className="ctl">Обратная связь</button>
       </header>
 
@@ -124,7 +131,7 @@ export function World({ world, onExit }: { world: WorldInfo; onExit: () => void 
 
         <section className={'home dots' + (sidebar ? '' : ' full')} aria-label="Главная мира">
           {tab !== 'world' ? <p className="muted">Раздел «{tab === 'quill' ? 'Quill' : 'Wiki'}» ещё не реализован.</p> : current ? (
-            <><h1>{current.title}</h1><p className="muted">Редактор этого типа будет в отдельном модуле.</p></>
+            <><h1>{current.title}</h1>{current.kind === 'card' ? <PropertyBlock key={current.id + ':' + rev} worldId={world.id} itemId={current.id} /> : <p className="muted">Редактор этого типа будет в отдельном модуле.</p>}</>
           ) : (
             <>
               <h1 className="welcome">Добро пожаловать<br />в мир: {world.name.toUpperCase()}</h1>
@@ -139,6 +146,8 @@ export function World({ world, onExit }: { world: WorldInfo; onExit: () => void 
           )}
         </section>
       </main>
+      {newCard && <NewCardDialog worldId={world.id} onClose={() => setNewCard(false)} onCreated={async it => { setNewCard(false); await reload(); setActive(it.id) }} />}
+      {manager && <TypesManager worldId={world.id} onClose={() => { setManager(false); setRev(r => r + 1) }} />}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { db } from './db'
 import { uuid7 } from './id'
 import { gregorian } from './calendar'
+import { seedStandardTypes } from './seed'
 import type { Id, Item, ItemKind, WorldRec } from './model'
 import type { WorldInfo } from '../types'
 
@@ -12,7 +13,8 @@ export const worldsRepo = {
     const cal = gregorian(info.id), t = now()
     const rec: WorldRec = { ...info, mainCalendarId: cal.id, createdAt: t, updatedAt: t }
     await db.transaction('rw', db.worlds, db.calendars, async () => { await db.calendars.add(cal); await db.worlds.add(rec) })
-    return rec
+    await seedStandardTypes(rec.id)
+    return (await db.worlds.get(rec.id)) ?? rec
   },
 }
 
@@ -38,7 +40,6 @@ export const itemsRepo = {
     if (parentId && (await isDescendant(parentId, id))) throw new Error('Нельзя переместить элемент внутрь самого себя')
     await itemsRepo.update(id, { parentId })
   },
-  /** В архив: содержимое папки поднимается на уровень выше, а не уходит вместе с ней. */
   async archive(id: Id) {
     await db.transaction('rw', db.items, async () => {
       const it = await db.items.get(id)
@@ -53,7 +54,6 @@ export const itemsRepo = {
     const parent = it.parentId ? await db.items.get(it.parentId) : undefined
     await db.items.update(id, { archivedAt: undefined, parentId: parent && !parent.archivedAt ? it.parentId : null, updatedAt: now() })
   },
-  /** Окончательное удаление разрешено только из архива. */
   async deletePermanently(id: Id) {
     const it = await db.items.get(id)
     if (!it) return
@@ -69,7 +69,6 @@ export const itemsRepo = {
   },
 }
 
-/** Экспорт «Текст и данные»: всё, кроме файлов медиа (их метаданные остаются). */
 export async function exportWorld(worldId: Id) {
   const by = (t: { where: (k: string) => { equals: (v: string) => { toArray: () => Promise<unknown[]> } } }) => t.where('worldId').equals(worldId).toArray()
   const items = (await db.items.where('worldId').equals(worldId).toArray())

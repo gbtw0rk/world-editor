@@ -10,7 +10,6 @@ export class WorldDB extends Dexie {
 
   constructor(name = 'world-editor') {
     super(name)
-    // Миграции: новые изменения схемы добавлять как version(2), version(3)… с upgrade(), старые не менять.
     this.version(1).stores({
       worlds: 'id, updatedAt',
       items: 'id, worldId, [worldId+parentId], [worldId+kind], typeId, archivedAt',

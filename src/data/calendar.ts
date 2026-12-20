@@ -18,7 +18,6 @@ function leapsBefore(cal: Calendar, y: number): number {
   if (!l) return 0
   return (Math.floor(n / l.every) - (l.exceptEvery ? Math.floor(n / l.exceptEvery) : 0) + (l.unlessEvery ? Math.floor(n / l.unlessEvery) : 0)) * l.extraDays
 }
-/** Номер дня от дня 1 года 1 этого календаря (день 1 года 1 = 0). */
 export function dayNumber(cal: Calendar, d: { year: number; month?: number; day?: number }): number {
   const m = d.month ?? 1
   let before = 0
@@ -34,7 +33,6 @@ export function fromDayNumber(cal: Calendar, n: number): { year: number; month: 
   while (rem >= daysInMonth(cal, y, m)) { rem -= daysInMonth(cal, y, m); m++ }
   return { year: y, month: m, day: rem + 1 }
 }
-/** Ключ сортировки в шкале основного календаря: по нему строится хронология и проверяются интервалы. */
 export const sortKey = (cal: Calendar, d: Pick<FDate, 'year' | 'month' | 'day'>) => dayNumber(cal, d) + cal.anchorOffset
 
 export function gregorian(worldId: string): Calendar {
