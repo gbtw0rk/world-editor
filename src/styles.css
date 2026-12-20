@@ -112,8 +112,28 @@ button{background:none;border:0;cursor:pointer}
 .task:hover{background:var(--neutral-a3)} .tlabel{flex:1}
 .ticon{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--neutral-a5)}
 
-/* Меню элемента, перетаскивание, архив */
 .menu{position:absolute;right:6px;top:30px;z-index:5;border-radius:.5rem;padding:4px;display:flex;flex-direction:column;min-width:140px}
 .menu button{padding:6px 8px;text-align:left;border-radius:.375rem;font-size:.8125rem} .menu button:hover{background:var(--neutral-a4)}
 .row.drop{outline:1px dashed #5fbf8a;outline-offset:-1px;background:#2f6b4a33}
 .arch{margin:4px 8px;height:26px;border-radius:.5rem;font-family:var(--font-ui);font-size:.75rem;color:var(--muted-foreground)} .arch:hover{background:var(--neutral-a3);color:var(--foreground)}
+
+.modal-back{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0008}
+.modal{width:min(460px,92vw);max-height:86vh;display:flex;flex-direction:column;border-radius:.75rem;background:color-mix(in oklch,var(--popover) 92%,transparent)} .modal.wide{width:min(860px,94vw)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border);font-family:var(--font-ui)}
+.modal-body{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.form{display:flex;flex-direction:column;gap:10px}
+.field{min-width:0;flex:1;height:30px;padding:0 10px;border-radius:.5rem;border:1px solid var(--border);background:var(--surface-inset);font-family:var(--font-ui);font-size:.8125rem;color:var(--foreground)}
+textarea.field{height:auto;padding:6px 10px;resize:vertical} .field.num{width:64px;flex:none}
+.line{display:flex;align-items:center;gap:8px;justify-content:space-between} .line.wrap{flex-wrap:wrap;justify-content:flex-start}
+.typelist{display:flex;flex-direction:column;gap:8px;max-height:240px;overflow:auto}
+.split{display:grid;grid-template-columns:260px 1fr;gap:14px} .pane{display:flex;flex-direction:column;gap:6px;min-width:0}
+.seg-tabs{display:flex;gap:4px}
+.trow{display:flex;align-items:center;gap:6px;min-height:28px;padding-right:6px;border-radius:.5rem} .trow:hover{background:var(--neutral-a3)} .trow.active{background:var(--neutral-a4)}
+.trow .name{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8125rem}
+.trow .more{opacity:0;color:var(--muted-foreground);font-size:.75rem} .trow:hover .more,.trow .more.shown{opacity:1}
+.check{display:flex;align-items:center;gap:4px;font-size:.8125rem}
+.err{color:#e5736b;font-size:.8125rem;margin:0}
+.pblock{max-width:640px;margin-top:18px;border-radius:var(--radius);padding:14px 16px;background:var(--surface-inset);display:flex;flex-direction:column;gap:10px}
+.prow{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center} .plabel{font-size:.8125rem;color:var(--muted-foreground)}
+.pval{min-width:0} .dates{display:flex;flex-wrap:wrap;gap:10px;align-items:center} .dpart{display:inline-flex;align-items:center;gap:6px}
+.small{font-size:.75rem;margin:0}
