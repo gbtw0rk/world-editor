@@ -6,6 +6,7 @@ import { typesRepo } from './data/types.repo'
 import { propsRepo } from './data/props.repo'
 import { resolveTypeProps, splitProps } from './data/resolve'
 import { makeDateValue, isDateValue } from './data/values'
+import { defaultTitle } from './data/card.repo'
 import type { Calendar, CardType, DateValue, FDate, Id, Item, PropertyDef, PropType, TypeProp } from './data/model'
 
 export const PROP_LABEL: Record<PropType, string> = {
@@ -14,7 +15,7 @@ export const PROP_LABEL: Record<PropType, string> = {
 }
 const CREATABLE: PropType[] = ['text', 'longtext', 'number', 'date', 'select', 'multiselect', 'bool', 'links', 'link', 'url', 'color']
 
-function useCatalog(worldId: Id) {
+export function useCatalog(worldId: Id) {
   const [c, setC] = useState({ types: [] as CardType[], archTypes: [] as CardType[], props: [] as PropertyDef[], archProps: [] as PropertyDef[], typeProps: [] as TypeProp[] })
   const reload = useCallback(async () => {
     const [types, archTypes, props, archProps, typeProps] = await Promise.all([typesRepo.listActive(worldId), typesRepo.listArchive(worldId), propsRepo.listActive(worldId), propsRepo.listArchive(worldId), db.typeProps.toArray()])
@@ -24,7 +25,7 @@ function useCatalog(worldId: Id) {
   return { ...c, reload }
 }
 
-function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => { const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [onClose])
   return (
     <div className="modal-back" onMouseDown={e => e.target === e.currentTarget && onClose()}>
@@ -57,8 +58,8 @@ export function NewCardDialog({ worldId, onClose, onCreated }: { worldId: Id; on
   const chip = (t: CardType) => <button type="button" key={t.id} className={'chip' + (typeId === t.id ? ' on' : '')} onClick={() => setTypeId(t.id)}>{t.name}</button>
   const create = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title.trim()) return
-    onCreated(await itemsRepo.create(worldId, 'card', title.trim(), null, typeId ? { typeId } : {}))
+    const chosen = cat.types.find(t => t.id === typeId)?.name
+    onCreated(await itemsRepo.create(worldId, 'card', title.trim() || defaultTitle(chosen), null, typeId ? { typeId } : {}))
   }
   const addType = async () => {
     if (!newName.trim()) return
@@ -68,7 +69,7 @@ export function NewCardDialog({ worldId, onClose, onCreated }: { worldId: Id; on
   return (
     <Modal title="Новая карточка" onClose={onClose}>
       <form onSubmit={create} className="form">
-        <input className="field" autoFocus placeholder="Название карточки" value={title} onChange={e => setTitle(e.target.value)} />
+        <input className="field" autoFocus placeholder={defaultTitle(cat.types.find(t => t.id === typeId)?.name)} aria-label="Название карточки" value={title} onChange={e => setTitle(e.target.value)} />
         <div className="line"><b>Тип карточки</b><button type="button" className="ghost" onClick={() => setAdding(a => !a)}>＋ Создать новый тип</button></div>
         {adding && (
           <div className="line">
@@ -91,13 +92,13 @@ export function NewCardDialog({ worldId, onClose, onCreated }: { worldId: Id; on
             return all.length > 0 && <div key={root.id} className="line wrap">{all.map(chip)}</div>
           })}
         </div>
-        <button className="go" disabled={!title.trim()}>Создать карточку</button>
+        <button className="go">Создать карточку</button>
       </form>
     </Modal>
   )
 }
 
-function PropertyForm({ onSubmit, label }: { onSubmit: (v: { name: string; type: PropType; config: Record<string, unknown> }) => Promise<void>; label: string }) {
+export function PropertyForm({ onSubmit, label }: { onSubmit: (v: { name: string; type: PropType; config: Record<string, unknown> }) => Promise<void>; label: string }) {
   const [name, setName] = useState(''), [type, setType] = useState<PropType>('text'), [options, setOptions] = useState(''), [range, setRange] = useState(false)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -314,12 +315,6 @@ export function PropertyBlock({ worldId, itemId }: { worldId: Id; itemId: Id }) 
   }
   return (
     <section className="pblock" aria-label="Свойства карточки">
-      <div className="line"><b>Тип</b>
-        <select className="field" aria-label="Тип карточки" value={item.typeId ?? ''} onChange={e => void save({ typeId: e.target.value || undefined })}>
-          <option value="">Без типа</option>
-          {cat.types.map(t => <option key={t.id} value={t.id}>{t.parentId ? typeName(cat.types, t.parentId) + ' / ' : ''}{t.name}</option>)}
-        </select>
-      </div>
       {resolved.length === 0 && <p className="muted">{item.typeId ? 'У этого типа нет свойств. Добавьте их в «Типы».' : 'Выберите тип, чтобы появились свойства.'}</p>}
       {resolved.map(r => <div key={r.def.id} className="prow"><label className="plabel">{r.def.name}</label><div className="pval">{editor(r.def, r.config)}</div></div>)}
       {hidden > 0 && <p className="muted small">Скрытых значений от других типов: {hidden}. Они вернутся, если вернуть прежний тип.</p>}

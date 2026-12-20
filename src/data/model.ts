@@ -10,9 +10,14 @@ export interface Item extends Stamped {
   typeId?: Id; templateId?: Id
   content?: unknown
   props: Record<Id, unknown>
-  aliases: string[]; coverMediaId?: Id; pinned?: boolean
+  aliases: string[]; coverMediaId?: Id; coverCrop?: CoverCrop; coverPortrait?: boolean; hiddenFromWiki?: boolean; pinned?: boolean
   sortKey: number; archivedAt?: number
 }
+export type CoverRatio = 'free' | '3:4' | '4:3' | '1:1'
+export interface CoverCrop { ratio: CoverRatio; x: number; y: number; w: number; h: number }
+export type BlockKind = 'text' | 'media' | 'map' | 'canvas' | 'timeline' | 'tree' | 'note'
+export interface CardBlock { id: Id; kind: BlockKind; title: string; refId?: Id; text?: string }
+export interface CardLayout { blocks: CardBlock[] }
 export interface ItemData { itemId: Id; data: unknown }
 
 export interface CardType extends Stamped { parentId: Id | null; name: string; icon?: string; color?: string; archivedAt?: number }

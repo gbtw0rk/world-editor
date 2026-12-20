@@ -3,7 +3,8 @@ import type { WorldInfo } from './types'
 import type { Item, ItemKind } from './data/model'
 import { itemsRepo } from './data/repos'
 import { seedStandardTypes } from './data/seed'
-import { NewCardDialog, TypesManager, PropertyBlock } from './CardUI'
+import { NewCardDialog, TypesManager } from './CardUI'
+import { CardWindow } from './CardWindow'
 
 type Kind = ItemKind
 const GLYPH: Record<Kind, string> = { folder: '▸', card: '◆', document: '¶', map: '◍', canvas: '▦', timeline: '≡', tree: '⑂' }
@@ -45,7 +46,7 @@ export function World({ world, onExit }: { world: WorldInfo; onExit: () => void 
   const move = async (id: string, parentId: string | null) => {
     setDragId(null); setDropId(null)
     if (id === parentId) return
-    try { await itemsRepo.move(id, parentId); if (parentId) setOpen(o => ({ ...o, [parentId]: true })) } catch { /* вложение в себя запрещено */ }
+    try { await itemsRepo.move(id, parentId); if (parentId) setOpen(o => ({ ...o, [parentId]: true })) } catch {}
     await reload()
   }
   const q = query.trim().toLowerCase()
@@ -131,7 +132,10 @@ export function World({ world, onExit }: { world: WorldInfo; onExit: () => void 
 
         <section className={'home dots' + (sidebar ? '' : ' full')} aria-label="Главная мира">
           {tab !== 'world' ? <p className="muted">Раздел «{tab === 'quill' ? 'Quill' : 'Wiki'}» ещё не реализован.</p> : current ? (
-            <><h1>{current.title}</h1>{current.kind === 'card' ? <PropertyBlock key={current.id + ':' + rev} worldId={world.id} itemId={current.id} /> : <p className="muted">Редактор этого типа будет в отдельном модуле.</p>}</>
+            current.kind === 'card'
+              ? <CardWindow key={current.id + ':' + rev} worldId={world.id} itemId={current.id} onClose={() => setActive(null)} onChanged={() => void reload()} onOpen={setActive}
+                  onArchive={async () => { await itemsRepo.archive(current.id); setActive(null); await reload() }} />
+              : <><h1>{current.title}</h1><p className="muted">Редактор этого типа будет в отдельном модуле.</p></>
           ) : (
             <>
               <h1 className="welcome">Добро пожаловать<br />в мир: {world.name.toUpperCase()}</h1>
