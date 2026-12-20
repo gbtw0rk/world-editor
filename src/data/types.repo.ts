@@ -12,7 +12,6 @@ async function isDescendantType(id: Id, ofId: Id): Promise<boolean> {
   return false
 }
 
-/** Глубина дерева типов в данных не ограничена; два уровня (категория → подтип) держит только интерфейс. */
 export const typesRepo = {
   listActive: async (worldId: Id): Promise<CardType[]> => (await db.cardTypes.where('worldId').equals(worldId).filter(t => !t.archivedAt).toArray()).sort(byCreated),
   listArchive: async (worldId: Id): Promise<CardType[]> => (await db.cardTypes.where('worldId').equals(worldId).filter(t => !!t.archivedAt).toArray()).sort(byCreated),
@@ -27,7 +26,6 @@ export const typesRepo = {
     if (parentId && (await isDescendantType(parentId, id))) throw new Error('Нельзя переместить тип внутрь самого себя')
     await db.cardTypes.update(id, { parentId, updatedAt: now() })
   },
-  /** Что затронет удаление: для диалога переноса. */
   async impact(id: Id) {
     const t = await db.cardTypes.get(id)
     return {
@@ -36,10 +34,6 @@ export const typesRepo = {
       localProps: t ? await db.propertyDefs.where('worldId').equals(t.worldId).filter(d => d.ownerTypeId === id && !d.archivedAt).count() : 0,
     }
   },
-  /**
-   * В архив. Карточки типа переносятся в `moveCardsTo` или остаются без типа (сами карточки не удаляются).
-   * Подтипы поднимаются на уровень выше, как содержимое папки.
-   */
   async archive(id: Id, opts: { moveCardsTo?: Id | null } = {}) {
     await db.transaction('rw', db.cardTypes, db.items, async () => {
       const t = await db.cardTypes.get(id)
@@ -60,7 +54,6 @@ export const typesRepo = {
     const parent = t.parentId ? await db.cardTypes.get(t.parentId) : undefined
     await db.cardTypes.update(id, { archivedAt: undefined, parentId: parent && !parent.archivedAt ? t.parentId : null, updatedAt: now() })
   },
-  /** Окончательно: только из архива. Локальные свойства типа удаляются вместе со значениями в карточках. */
   async deletePermanently(id: Id) {
     const t = await db.cardTypes.get(id)
     if (!t) return

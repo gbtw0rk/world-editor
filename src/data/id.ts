@@ -1,4 +1,3 @@
-/** Идентификатор в духе UUID v7: префикс времени делает ключи сортируемыми. */
 export function uuid7(): string {
   const ts = Date.now().toString(16).padStart(12, '0')
   const r = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(16).padStart(2, '0')).join('')

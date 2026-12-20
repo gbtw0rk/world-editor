@@ -10,7 +10,6 @@ export interface NewProperty { name: string; type: PropType; config?: Record<str
 export const propsRepo = {
   listActive: async (worldId: Id): Promise<PropertyDef[]> => (await db.propertyDefs.where('worldId').equals(worldId).filter(d => !d.archivedAt).toArray()).sort(byCreated),
   listArchive: async (worldId: Id): Promise<PropertyDef[]> => (await db.propertyDefs.where('worldId').equals(worldId).filter(d => !!d.archivedAt).toArray()).sort(byCreated),
-  /** Локальное свойство сразу привязывается к своему типу; глобальное привязывают через attach. */
   async create(worldId: Id, input: NewProperty): Promise<PropertyDef> {
     if (input.scope === 'type' && !input.ownerTypeId) throw new Error('У локального свойства должен быть тип-владелец')
     const t = now()
@@ -26,7 +25,6 @@ export const propsRepo = {
     const siblings = await db.typeProps.where('typeId').equals(typeId).toArray()
     await db.typeProps.add({ typeId, propertyId, order: order ?? siblings.reduce((m, s) => Math.max(m, s.order), -1) + 1 })
   },
-  /** Отвязка только убирает свойство из набора типа; значения в карточках не удаляются (остаются скрытыми). */
   detach: (typeId: Id, propertyId: Id) => db.typeProps.delete([typeId, propertyId]),
   async setOverrides(typeId: Id, propertyId: Id, overrides: Record<string, unknown>) {
     if ('type' in overrides) throw new Error('Переопределение не может менять тип значения')
@@ -37,7 +35,6 @@ export const propsRepo = {
       for (const [i, pid] of orderedPropertyIds.entries()) await db.typeProps.update([typeId, pid], { order: i })
     })
   },
-  /** Где используется свойство: для предупреждения перед удалением. */
   async usage(id: Id) {
     const def = await db.propertyDefs.get(id)
     if (!def) return { types: [] as Id[], cards: 0 }
@@ -52,10 +49,8 @@ export const propsRepo = {
       throw new Error('Тип значения нельзя менять, пока свойство заполнено в карточках')
     await db.propertyDefs.update(id, { ...patch, updatedAt: now() })
   },
-  /** В архив: определение и привязки сохраняются, значения остаются в карточках (скрыты, пока свойство в архиве). */
   archive: (id: Id) => db.propertyDefs.update(id, { archivedAt: now(), updatedAt: now() }),
   restore: (id: Id) => db.propertyDefs.update(id, { archivedAt: undefined, updatedAt: now() }),
-  /** Окончательно: только из архива; убирает привязки и значения во всех карточках. */
   async deletePermanently(id: Id) {
     const def = await db.propertyDefs.get(id)
     if (!def) return

@@ -3,7 +3,6 @@ import type { WorldInfo } from './types'
 import type { Item, ItemKind } from './data/model'
 import { itemsRepo } from './data/repos'
 
-// Элемент панели документов: карточки, инструменты и папки в одном дереве (наше решение по папкам).
 type Kind = ItemKind
 const GLYPH: Record<Kind, string> = { folder: '▸', card: '◆', document: '¶', map: '◍', canvas: '▦', timeline: '≡', tree: '⑂' }
 const TITLE: Record<Exclude<Kind, 'folder'>, string> = { card: 'Новая карточка', document: 'Новый документ', map: 'Новая карта', canvas: 'Новый холст', timeline: 'Новая хронология', tree: 'Новое дерево отношений' }

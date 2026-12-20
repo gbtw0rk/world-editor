@@ -3,7 +3,6 @@ import { typesRepo } from './types.repo'
 import { propsRepo } from './props.repo'
 import type { Id } from './model'
 
-/** Начальные типы. Названия категорий и подтипов подтверждены архивом VVD (15.4); это обычные данные, любой тип можно изменить или удалить. */
 export const STANDARD_TYPES: { name: string; sub?: string[] }[] = [
   { name: 'Персонаж', sub: ['Герой', 'Злодей', 'Маг'] },
   { name: 'Экология', sub: ['Флора', 'Фауна'] },
@@ -15,12 +14,6 @@ export const STANDARD_TYPES: { name: string; sub?: string[] }[] = [
   { name: 'Вид' },
 ]
 
-/**
- * Добавляет в мир начальные типы один раз (флаг typesSeededAt), так что удалённые пользователем типы не возвращаются.
- * Вызывается при создании мира и при открытии старого мира. Возвращает true, если что-то добавлено.
- * Предположение (не подтверждено архивом): у типа «Событие» есть глобальное свойство «Дата» (точка или период),
- * нужное для хронологии (решение: событие это карточка, дата её свойство).
- */
 export async function seedStandardTypes(worldId: Id): Promise<boolean> {
   return db.transaction('rw', [db.worlds, db.cardTypes, db.propertyDefs, db.typeProps], async () => {
     const w = await db.worlds.get(worldId)

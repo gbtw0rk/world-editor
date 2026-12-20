@@ -119,7 +119,7 @@ describe('удаление свойства', () => {
   })
   it('тип значения нельзя менять, пока свойство заполнено', async () => {
     const p = await propsRepo.create(W, { name: 'П', type: 'text', scope: 'global' })
-    await propsRepo.update(p.id, { type: 'longtext' }) // пока не заполнено, можно
+    await propsRepo.update(p.id, { type: 'longtext' })
     await itemsRepo.create(W, 'card', 'К', null, { props: { [p.id]: 'v' } })
     await expect(propsRepo.update(p.id, { type: 'number' })).rejects.toThrow()
   })

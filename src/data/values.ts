@@ -1,7 +1,6 @@
 import type { Calendar, DateValue, FDate } from './model'
 import { sortKey } from './calendar'
 
-/** Собирает значение свойства «Дата». Календарь должен быть тем, в котором заданы даты. Период: конец не раньше начала. */
 export function makeDateValue(cal: Calendar, date: FDate, endDate?: FDate): DateValue {
   const key = sortKey(cal, date)
   if (!endDate) return { date, key }
