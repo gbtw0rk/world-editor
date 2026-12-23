@@ -4,11 +4,9 @@ import { itemsRepo } from './repos'
 import { normalizeCrop } from './crop'
 import type { BlockKind, CardBlock, CardLayout, CoverCrop, Id, Item } from './model'
 
-export const TOOL_BLOCKS = ['map', 'canvas', 'timeline', 'tree'] as const
-export type ToolBlockKind = typeof TOOL_BLOCKS[number]
-export const ADDABLE_BLOCKS: BlockKind[] = [...TOOL_BLOCKS, 'note']
-export const TOOL_TITLE: Record<ToolBlockKind, string> = { map: 'Новая карта', canvas: 'Новый холст', timeline: 'Новая хронология', tree: 'Новое дерево отношений' }
-export const isToolBlock = (k: BlockKind): k is ToolBlockKind => (TOOL_BLOCKS as readonly string[]).includes(k)
+import { ADDABLE_BLOCKS, TOOL_TITLE, isToolBlock } from './blocks'
+export { TOOL_BLOCKS, ADDABLE_BLOCKS, TOOL_TITLE, isToolBlock } from './blocks'
+export type { ToolBlockKind } from './blocks'
 
 export function defaultTitle(typeName?: string): string {
   const name = typeName?.trim()
