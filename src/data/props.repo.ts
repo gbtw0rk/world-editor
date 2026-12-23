@@ -28,7 +28,9 @@ export const propsRepo = {
   detach: (typeId: Id, propertyId: Id) => db.typeProps.delete([typeId, propertyId]),
   async setOverrides(typeId: Id, propertyId: Id, overrides: Record<string, unknown>) {
     if ('type' in overrides) throw new Error('Переопределение не может менять тип значения')
-    await db.typeProps.update([typeId, propertyId], { overrides })
+    if (!(await db.propertyDefs.get(propertyId))) throw new Error('Свойство не найдено')
+    await propsRepo.attach(typeId, propertyId)
+    await db.typeProps.update([typeId, propertyId], { overrides: Object.keys(overrides).length ? overrides : undefined })
   },
   async reorder(typeId: Id, orderedPropertyIds: Id[]) {
     await db.transaction('rw', db.typeProps, async () => {
