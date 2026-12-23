@@ -24,7 +24,9 @@ export interface CardType extends Stamped { parentId: Id | null; name: string; i
 export type PropType = 'text' | 'longtext' | 'select' | 'multiselect' | 'number' | 'date' | 'link' | 'links' | 'url' | 'file' | 'color' | 'bool'
 export interface PropertyDef extends Stamped { name: string; type: PropType; config: Record<string, unknown>; scope: 'global' | 'type'; ownerTypeId?: Id; archivedAt?: number }
 export interface TypeProp { typeId: Id; propertyId: Id; order: number; overrides?: Record<string, unknown> }
-export interface Template extends Stamped { typeId: Id; name: string; mode: 'managed' | 'free'; layout: unknown }
+export interface TemplateBlock { kind: BlockKind; title: string }
+export interface TemplateLayout { blocks: TemplateBlock[] }
+export interface Template extends Stamped { typeId: Id; name: string; mode: 'managed' | 'free'; layout: TemplateLayout; isDefault?: boolean; archivedAt?: number }
 
 export interface RelationType extends Stamped {
   name: string; inverseName?: string; directed: boolean

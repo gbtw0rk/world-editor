@@ -6,8 +6,10 @@ import { typesRepo } from './data/types.repo'
 import { propsRepo } from './data/props.repo'
 import { resolveTypeProps, splitProps } from './data/resolve'
 import { makeDateValue, isDateValue } from './data/values'
-import { defaultTitle } from './data/card.repo'
-import type { Calendar, CardType, DateValue, FDate, Id, Item, PropertyDef, PropType, TypeProp } from './data/model'
+import { defaultTitle, cardRepo } from './data/card.repo'
+import { templatesRepo } from './data/templates.repo'
+import { TemplatesSection } from './TemplatesUI'
+import type { Calendar, CardType, DateValue, FDate, Id, Item, PropertyDef, PropType, Template, TypeProp } from './data/model'
 
 export const PROP_LABEL: Record<PropType, string> = {
   text: 'Текст', longtext: 'Длинный текст', number: 'Число', date: 'Дата', select: 'Выбрать', multiselect: 'Множественный выбор',
@@ -16,10 +18,10 @@ export const PROP_LABEL: Record<PropType, string> = {
 const CREATABLE: PropType[] = ['text', 'longtext', 'number', 'date', 'select', 'multiselect', 'bool', 'links', 'link', 'url', 'color']
 
 export function useCatalog(worldId: Id) {
-  const [c, setC] = useState({ types: [] as CardType[], archTypes: [] as CardType[], props: [] as PropertyDef[], archProps: [] as PropertyDef[], typeProps: [] as TypeProp[] })
+  const [c, setC] = useState({ types: [] as CardType[], archTypes: [] as CardType[], props: [] as PropertyDef[], archProps: [] as PropertyDef[], typeProps: [] as TypeProp[], templates: [] as Template[], archTemplates: [] as Template[] })
   const reload = useCallback(async () => {
-    const [types, archTypes, props, archProps, typeProps] = await Promise.all([typesRepo.listActive(worldId), typesRepo.listArchive(worldId), propsRepo.listActive(worldId), propsRepo.listArchive(worldId), db.typeProps.toArray()])
-    setC({ types, archTypes, props, archProps, typeProps })
+    const [types, archTypes, props, archProps, typeProps, templates, archTemplates] = await Promise.all([typesRepo.listActive(worldId), typesRepo.listArchive(worldId), propsRepo.listActive(worldId), propsRepo.listArchive(worldId), db.typeProps.toArray(), templatesRepo.listActive(worldId), templatesRepo.listArchive(worldId)])
+    setC({ types, archTypes, props, archProps, typeProps, templates, archTemplates })
   }, [worldId])
   useEffect(() => { void reload() }, [reload])
   return { ...c, reload }
@@ -59,7 +61,7 @@ export function NewCardDialog({ worldId, onClose, onCreated }: { worldId: Id; on
   const create = async (e: React.FormEvent) => {
     e.preventDefault()
     const chosen = cat.types.find(t => t.id === typeId)?.name
-    onCreated(await itemsRepo.create(worldId, 'card', title.trim() || defaultTitle(chosen), null, typeId ? { typeId } : {}))
+    onCreated(await cardRepo.create(worldId, title.trim() || defaultTitle(chosen), typeId || undefined))
   }
   const addType = async () => {
     if (!newName.trim()) return
@@ -215,6 +217,7 @@ export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () =>
               )}
               <div className="line"><b>Новое свойство этого типа</b></div>
               <PropertyForm label="Создать" onSubmit={v => run(() => propsRepo.create(worldId, { ...v, scope: 'type', ownerTypeId: current.id }))} />
+              <TemplatesSection worldId={worldId} type={current} types={cat.types} templates={cat.templates} archTemplates={cat.archTemplates} run={run} />
             </>}
           </div>
         </div>

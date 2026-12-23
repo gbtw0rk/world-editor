@@ -5,6 +5,9 @@ import { normalizeCrop } from './crop'
 import type { BlockKind, CardBlock, CardLayout, CoverCrop, Id, Item } from './model'
 
 import { ADDABLE_BLOCKS, TOOL_TITLE, isToolBlock } from './blocks'
+import { typesRepo } from './types.repo'
+import { templatesRepo, pickDefaultTemplate } from './templates.repo'
+
 export { TOOL_BLOCKS, ADDABLE_BLOCKS, TOOL_TITLE, isToolBlock } from './blocks'
 export type { ToolBlockKind } from './blocks'
 
@@ -34,6 +37,27 @@ async function requireCard(id: Id): Promise<Item> {
 }
 
 export const cardRepo = {
+  async create(worldId: Id, title: string, typeId?: Id, parentId: Id | null = null): Promise<Item> {
+    const card = await itemsRepo.create(worldId, 'card', title, parentId, typeId ? { typeId } : {})
+    await cardRepo.applyDefaultTemplate(card.id)
+    return card
+  },
+  async applyTemplate(cardId: Id, templateId: Id): Promise<number> {
+    await requireCard(cardId)
+    const tpl = await db.templates.get(templateId)
+    if (!tpl || tpl.archivedAt) throw new Error('Шаблон не найден')
+    const layout = await cardRepo.getLayout(cardId)
+    const added: CardBlock[] = tpl.layout.blocks.map(b => ({ id: uuid7(), kind: b.kind, title: b.title, ...(b.kind === 'note' ? { text: '' } : {}) }))
+    if (added.length) await cardRepo.saveLayout(cardId, { blocks: [...layout.blocks, ...added] })
+    return added.length
+  },
+  async applyDefaultTemplate(cardId: Id): Promise<number> {
+    const card = await requireCard(cardId)
+    if (!card.typeId) return 0
+    const [types, templates] = await Promise.all([typesRepo.listActive(card.worldId), templatesRepo.listActive(card.worldId)])
+    const tpl = pickDefaultTemplate(card.typeId, types, templates)
+    return tpl ? cardRepo.applyTemplate(cardId, tpl.id) : 0
+  },
   async setAliases(id: Id, aliases: string[]) {
     await requireCard(id)
     await itemsRepo.update(id, { aliases: cleanAliases(aliases) })

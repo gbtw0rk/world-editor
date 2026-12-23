@@ -7,7 +7,7 @@ import { propsRepo } from './data/props.repo'
 import { cardRepo, isToolBlock } from './data/card.repo'
 import type { ToolBlockKind } from './data/card.repo'
 import { coverPlacement, moveCrop, resizeCrop, fitCrop, RATIO_LABEL, RATIO_ORDER } from './data/crop'
-import { resolveTypeProps } from './data/resolve'
+import { resolveTypeProps, typeChain } from './data/resolve'
 import type { CardBlock, CoverCrop, CoverRatio, Id, Item } from './data/model'
 import { Modal, PropertyBlock, PropertyForm, useCatalog } from './CardUI'
 
@@ -153,7 +153,7 @@ export function CardWindow({ worldId, itemId, onClose, onChanged, onOpen, onArch
   const [linked, setLinked] = useState<Record<Id, Item | undefined>>({})
   const [url, setUrl] = useState<string | null>(null)
   const [size, setSize] = useState<Size | null>(null)
-  const [cropping, setCropping] = useState(false), [menu, setMenu] = useState(false), [wide, setWide] = useState(false), [addProp, setAddProp] = useState(false)
+  const [tplOpen, setTplOpen] = useState(false), [cropping, setCropping] = useState(false), [menu, setMenu] = useState(false), [wide, setWide] = useState(false), [addProp, setAddProp] = useState(false)
   const [attachId, setAttachId] = useState<Id | ''>(''), [rev, setRev] = useState(0), [error, setError] = useState('')
   const file = useRef<HTMLInputElement>(null)
 
@@ -190,6 +190,8 @@ export function CardWindow({ worldId, itemId, onClose, onChanged, onOpen, onArch
   const crop = item.coverCrop ?? FULL
   const type = cat.types.find(t => t.id === item.typeId)
   const resolved = item.typeId ? resolveTypeProps(item.typeId, cat.types, cat.props, cat.typeProps) : []
+  const chainIds = item.typeId ? typeChain(item.typeId, cat.types).map(t => t.id).reverse() : []
+  const offered = chainIds.flatMap(id => cat.templates.filter(t => t.typeId === id))
   const freeProps = cat.props.filter(p => p.scope === 'global' && !resolved.some(r => r.def.id === p.id))
 
   const upload = async (f: File | undefined) => {
@@ -273,12 +275,23 @@ export function CardWindow({ worldId, itemId, onClose, onChanged, onOpen, onArch
       <div className="cw-start">
         {blocks.length === 0 && <span className="muted small">Начните с</span>}
         <div className="line wrap">
-          <button type="button" className="chip" disabled title="Шаблоны появятся на следующем шаге">▤ Шаблоны</button>
+          <button type="button" className="chip" aria-expanded={tplOpen} disabled={!item.typeId} title={item.typeId ? undefined : 'Сначала выберите тип'} onClick={() => setTplOpen(o => !o)}>▤ Шаблоны</button>
           {BLOCK_BUTTONS.map(b => (
             <button key={b.kind} type="button" className="chip" disabled={LATER.has(b.kind)} title={LATER.has(b.kind) ? 'Появится после подключения редактора текста и медиатеки' : undefined}
               onClick={() => void act(() => cardRepo.addBlock(itemId, b.kind))}>{b.glyph} {b.label}</button>
           ))}
         </div>
+        {tplOpen && (
+          <div className="picker glass">
+            {offered.length === 0 && <span className="muted small">У этого типа нет шаблонов. Создайте их в «Типы».</span>}
+            {offered.map(t => (
+              <button key={t.id} type="button" className="prow-btn" onClick={() => { setTplOpen(false); void act(() => cardRepo.applyTemplate(itemId, t.id)) }}>
+                {t.name}{t.isDefault ? ' · основной' : ''} <span className="muted">блоков: {t.layout.blocks.length}</span>
+              </button>
+            ))}
+            {offered.length > 0 && <span className="muted small">Блоки добавятся в конец карточки.</span>}
+          </div>
+        )}
         <div className="line"><span className="muted small" title="Режимы шаблонов появятся вместе с шаблонами">Управляемые шаблоны</span><button type="button" className="chip" disabled>Свободный</button></div>
       </div>
 
