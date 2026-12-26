@@ -22,7 +22,7 @@ export function App() {
         <button className="rbtn" title="Новый мир" aria-label="Новый мир" onClick={() => setScreen('wizard')}>＋</button>
       </nav>
       {screen === 'wizard' ? <Wizard onCancel={() => setScreen('where')} onDone={async w => { await worldsRepo.create(w); setWorlds(await worldsRepo.list()); setScreen(w.id) }} />
-        : current ? <World key={current.id} world={current} onExit={() => setScreen('where')} />
+        : current ? <World key={current.id} world={current} onExit={() => setScreen('where')} onWorldChanged={async () => setWorlds(await worldsRepo.list())} />
         : (
           <div className="stage night">
             <div>

@@ -70,6 +70,7 @@ export const cardRepo = {
     await requireCard(id)
     const media = await db.media.get(mediaId)
     if (!media || media.kind !== 'image') throw new Error('Обложкой может быть только изображение')
+    if (media.archivedAt) throw new Error('Файл в архиве')
     await itemsRepo.update(id, { coverMediaId: mediaId, coverCrop: normalizeCrop(crop) })
   },
   async setCrop(id: Id, crop: CoverCrop) {

@@ -37,7 +37,7 @@ export interface Relation extends Stamped { typeId: Id; fromId: Id; toId: Id; no
 export interface Mention { id: Id; worldId: Id; fromId: Id; toId: Id; via?: 'text' | 'prop'; propertyId?: Id }
 export interface Tag extends Stamped { name: string; color?: string }
 export interface ItemTag { itemId: Id; tagId: Id }
-export interface Media extends Stamped { kind: 'image' | 'audio' | 'video' | 'file'; mime: string; size: number; hash: string; blob: Blob; name: string }
+export interface Media extends Stamped { kind: 'image' | 'audio' | 'video' | 'file'; mime: string; size: number; hash: string; blob: Blob; name: string; archivedAt?: number }
 export interface Revision { id: Id; itemId: Id; createdAt: number; label?: string; content: unknown }
 
 export interface Month { name: string; days: number }

@@ -16,6 +16,12 @@ export const worldsRepo = {
     await seedStandardTypes(rec.id)
     return (await db.worlds.get(rec.id)) ?? rec
   },
+  async rename(id: Id, name: string) {
+    const title = name.trim()
+    if (!title) throw new Error('Название мира не может быть пустым')
+    if (!(await db.worlds.get(id))) throw new Error('Мир не найден')
+    await db.worlds.update(id, { name: title, updatedAt: now() })
+  },
 }
 
 async function isDescendant(id: Id, ofId: Id): Promise<boolean> {

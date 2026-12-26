@@ -3,7 +3,8 @@ import type { WorldInfo } from './types'
 import type { Item, ItemKind } from './data/model'
 import { itemsRepo } from './data/repos'
 import { seedStandardTypes } from './data/seed'
-import { NewCardDialog, TypesManager } from './CardUI'
+import { NewCardDialog } from './CardUI'
+import { InfoPanel } from './InfoPanel'
 import { CardWindow } from './CardWindow'
 
 type Kind = ItemKind
@@ -17,7 +18,7 @@ const TASKS: [string, string, Kind | null][] = [
   ['◈', 'Установите изображение для вашего мира', null],
 ]
 
-export function World({ world, onExit }: { world: WorldInfo; onExit: () => void }) {
+export function World({ world, onExit, onWorldChanged }: { world: WorldInfo; onExit: () => void; onWorldChanged: () => void }) {
   const [docs, setDocs] = useState<Item[]>([])
   const [archived, setArchived] = useState<Item[]>([])
   const [showArchive, setShowArchive] = useState(false)
@@ -31,7 +32,7 @@ export function World({ world, onExit }: { world: WorldInfo; onExit: () => void 
   const [dragId, setDragId] = useState<string | null>(null)
   const [dropId, setDropId] = useState<string | null>(null)
   const [newCard, setNewCard] = useState(false)
-  const [manager, setManager] = useState(false)
+  const [info, setInfo] = useState(false)
   const [rev, setRev] = useState(0)
 
   const reload = async () => { setDocs(await itemsRepo.listActive(world.id)); setArchived(await itemsRepo.listArchive(world.id)) }
@@ -94,7 +95,7 @@ export function World({ world, onExit }: { world: WorldInfo; onExit: () => void 
           <button className="tab icon sq-tab dim" aria-label="Новая вкладка">+</button>
         </nav>
         <span className="spacer" />
-        <button className="ctl" onClick={() => setManager(true)}>Типы</button>
+        <button className="ctl" onClick={() => setInfo(true)}>Информация</button>
         <button className="ctl">Обратная связь</button>
       </header>
 
@@ -151,7 +152,7 @@ export function World({ world, onExit }: { world: WorldInfo; onExit: () => void 
         </section>
       </main>
       {newCard && <NewCardDialog worldId={world.id} onClose={() => setNewCard(false)} onCreated={async it => { setNewCard(false); await reload(); setActive(it.id) }} />}
-      {manager && <TypesManager worldId={world.id} onClose={() => { setManager(false); setRev(r => r + 1) }} />}
+      {info && <InfoPanel world={world} onClose={() => { setInfo(false); setRev(r => r + 1); void reload() }} onWorldChanged={onWorldChanged} onItemsChanged={() => void reload()} />}
     </div>
   )
 }

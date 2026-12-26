@@ -119,7 +119,7 @@ export function PropertyForm({ onSubmit, label }: { onSubmit: (v: { name: string
   )
 }
 
-export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () => void }) {
+export function TypesPanel({ worldId }: { worldId: Id }) {
   const cat = useCatalog(worldId)
   const [tab, setTab] = useState<'types' | 'props'>('types')
   const [sel, setSel] = useState<Id | null>(null)
@@ -154,7 +154,7 @@ export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () =>
   }
 
   return (
-    <Modal title="Типы и свойства" onClose={onClose} wide>
+    <div className="types-panel">
       <div className="seg-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'types'} className="tab" onClick={() => setTab('types')}>Типы</button>
         <button role="tab" aria-selected={tab === 'props'} className="tab" onClick={() => setTab('props')}>Свойства</button>
@@ -259,8 +259,12 @@ export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () =>
           </div>
         </Modal>
       )}
-    </Modal>
+    </div>
   )
+}
+
+export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () => void }) {
+  return <Modal title="Типы и свойства" onClose={onClose} wide><TypesPanel worldId={worldId} /></Modal>
 }
 
 function PropOverride({ def, overrides, onSave }: { def: PropertyDef; overrides: Record<string, unknown>; onSave: (o: Record<string, unknown>) => void }) {
