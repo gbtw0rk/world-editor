@@ -6,6 +6,8 @@ import type { Id, Item, Media } from './data/model'
 import type { WorldInfo } from './types'
 import { Modal, TypesPanel } from './CardUI'
 import { downloadJson, formatSize, safeFileName } from './download'
+import { THEME_LABEL, THEME_ORDER, applyTheme, loadTheme, saveTheme } from './theme'
+import type { ThemeChoice } from './theme'
 
 type Section = 'main' | 'types' | 'media' | 'export' | 'archive'
 const SECTIONS: [Section, string][] = [['main', 'Основное'], ['types', 'Типы'], ['media', 'Медиа'], ['export', 'Экспорт'], ['archive', 'Архив']]
@@ -70,6 +72,20 @@ function MediaSection({ worldId, onChanged }: { worldId: Id; onChanged: () => vo
           <button className="more shown" aria-label={'В архив: ' + m.name} onClick={() => void run(() => mediaRepo.archive(m.id))}>В архив</button>
         </div>
       ))}
+    </div>
+  )
+}
+
+function ThemeSection() {
+  const [choice, setChoice] = useState<ThemeChoice>(() => loadTheme())
+  const pick = (c: ThemeChoice) => { setChoice(c); saveTheme(c); applyTheme(c) }
+  return (
+    <div className="pane">
+      <b>Тема оформления</b>
+      <div className="line wrap" role="group" aria-label="Тема">
+        {THEME_ORDER.map(c => <button key={c} className={'chip' + (choice === c ? ' on' : '')} aria-pressed={choice === c} onClick={() => pick(c)}>{THEME_LABEL[c]}</button>)}
+      </div>
+      <p className="muted small">«Как в системе» переключается вместе с темой устройства. Выбор запоминается в этом браузере.</p>
     </div>
   )
 }
