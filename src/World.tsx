@@ -18,7 +18,7 @@ const TASKS: [string, string, Kind | null][] = [
   ['◈', 'Установите изображение для вашего мира', null],
 ]
 
-export function World({ world, onExit, onWorldChanged }: { world: WorldInfo; onExit: () => void; onWorldChanged: () => void }) {
+export function World({ world, onExit, onWorldChanged, onOpenWorld }: { world: WorldInfo; onExit: () => void; onWorldChanged: () => void; onOpenWorld: (id: string) => void }) {
   const [docs, setDocs] = useState<Item[]>([])
   const [archived, setArchived] = useState<Item[]>([])
   const [showArchive, setShowArchive] = useState(false)
@@ -152,7 +152,7 @@ export function World({ world, onExit, onWorldChanged }: { world: WorldInfo; onE
         </section>
       </main>
       {newCard && <NewCardDialog worldId={world.id} onClose={() => setNewCard(false)} onCreated={async it => { setNewCard(false); await reload(); setActive(it.id) }} />}
-      {info && <InfoPanel world={world} onClose={() => { setInfo(false); setRev(r => r + 1); void reload() }} onWorldChanged={onWorldChanged} onItemsChanged={() => void reload()} />}
+      {info && <InfoPanel world={world} onClose={() => { setInfo(false); setRev(r => r + 1); void reload() }} onWorldChanged={onWorldChanged} onItemsChanged={() => void reload()} onOpenWorld={onOpenWorld} />}
     </div>
   )
 }

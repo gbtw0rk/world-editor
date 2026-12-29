@@ -5,12 +5,14 @@ import { mediaRepo } from './data/media.repo'
 import type { Id, Item, Media } from './data/model'
 import type { WorldInfo } from './types'
 import { Modal, TypesPanel } from './CardUI'
-import { downloadJson, formatSize, safeFileName } from './download'
 import { THEME_LABEL, THEME_ORDER, applyTheme, loadTheme, saveTheme } from './theme'
 import type { ThemeChoice } from './theme'
+import { downloadBlob, downloadJson, formatSize, safeFileName } from './download'
+import { exportWorldZip, importWorld } from './data/backup'
+import type { ImportResult } from './data/backup'
 
-type Section = 'main' | 'types' | 'media' | 'export' | 'archive'
-const SECTIONS: [Section, string][] = [['main', 'Основное'], ['types', 'Типы'], ['media', 'Медиа'], ['export', 'Экспорт'], ['archive', 'Архив']]
+type Section = 'main' | 'types' | 'media' | 'theme' | 'export' | 'import' | 'archive'
+const SECTIONS: [Section, string][] = [['main', 'Основное'], ['types', 'Типы'], ['media', 'Медиа'], ['theme', 'Тема'], ['export', 'Экспорт'], ['import', 'Импорт'], ['archive', 'Архив']]
 const GLYPH: Record<Item['kind'], string> = { folder: '▸', card: '◆', document: '¶', map: '◍', canvas: '▦', timeline: '≡', tree: '⑂' }
 
 function Thumb({ media }: { media: Media }) {
@@ -91,13 +93,13 @@ function ThemeSection() {
 }
 
 function ExportSection({ world }: { world: WorldInfo }) {
-  const [busy, setBusy] = useState(false), [done, setDone] = useState(''), [error, setError] = useState('')
+  const [busy, setBusy] = useState(false), [done, setDone] = useState(''), [error, setError] = useState(''), [withMedia, setWithMedia] = useState(false)
   const go = async () => {
     setBusy(true); setError(''); setDone('')
     try {
-      const data = await exportWorld(world.id)
-      const name = `${safeFileName(world.name)}-${new Date().toISOString().slice(0, 10)}.json`
-      const size = downloadJson(name, data)
+      const base = `${safeFileName(world.name)}-${new Date().toISOString().slice(0, 10)}`
+      const name = base + (withMedia ? '.zip' : '.json')
+      const size = withMedia ? downloadBlob(name, await exportWorldZip(world.id)) : downloadJson(name, await exportWorld(world.id))
       setDone(`Сохранено: ${name} (${formatSize(size)})`)
     } catch (e) { setError((e as Error).message) }
     setBusy(false)
@@ -105,12 +107,42 @@ function ExportSection({ world }: { world: WorldInfo }) {
   return (
     <div className="pane">
       <b>Экспорт мира</b>
-      <p className="muted">Файл JSON со всеми данными мира: документы, карточки, типы и свойства, шаблоны, отношения, календари, теги и версии. Сами файлы медиа в него не входят, остаются только их описания.</p>
-      <label className="check"><input type="checkbox" disabled />С файлами медиа <span className="muted">(появится вместе с ZIP-архивами)</span></label>
+      <p className="muted">Все данные мира: документы, карточки, типы и свойства, шаблоны, отношения, календари, теги и версии. Без файлов медиа это один JSON с описаниями файлов; с файлами это ZIP-архив, из которого мир можно восстановить целиком.</p>
+      <label className="check"><input type="checkbox" checked={withMedia} onChange={e => setWithMedia(e.target.checked)} />С файлами медиа (ZIP)</label>
       <label className="check"><input type="checkbox" disabled />Markdown по документам <span className="muted">(появится вместе с редактором текста)</span></label>
-      <div className="line"><button className="go" disabled={busy} onClick={() => void go()}>Скачать JSON</button></div>
+      <div className="line"><button className="go" disabled={busy} onClick={() => void go()}>{withMedia ? 'Скачать ZIP' : 'Скачать JSON'}</button></div>
       {done && <p role="status">{done}</p>}
       {error && <p className="err" role="alert">{error}</p>}
+    </div>
+  )
+}
+
+const COUNT_LABEL: [string, string][] = [['items', 'документов'], ['cardTypes', 'типов'], ['propertyDefs', 'свойств'], ['templates', 'шаблонов'], ['relations', 'отношений'], ['media', 'файлов']]
+
+export function ImportWorld({ onImported, onOpen }: { onImported: () => void; onOpen: (id: Id) => void }) {
+  const [busy, setBusy] = useState(false), [result, setResult] = useState<ImportResult | null>(null), [error, setError] = useState('')
+  const pick = async (file: File | undefined) => {
+    if (!file) return
+    setBusy(true); setError(''); setResult(null)
+    try { const r = await importWorld(file); setResult(r); onImported() } catch (e) { setError((e as Error).message) }
+    setBusy(false)
+  }
+  return (
+    <div className="pane">
+      <b>Импорт мира</b>
+      <p className="muted">Подходит ZIP-архив или JSON-файл, скачанный из этого приложения. Мир создаётся как новый, существующие миры не меняются.</p>
+      <div className="line"><label className="pillbtn filebtn">Выбрать файл<input type="file" accept=".zip,.json,application/zip,application/json" hidden aria-label="Файл мира" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void pick(f) }} /></label></div>
+      {busy && <p role="status">Импорт…</p>}
+      {error && <p className="err" role="alert">{error}</p>}
+      {result && (
+        <div role="status" className="pane">
+          <p>Создан мир «{result.name}»: {COUNT_LABEL.map(([k, label]) => `${label} ${result.counts[k] ?? 0}`).join(', ')}.</p>
+          {result.warnings.map((w, i) => <p key={i} className="muted small">⚠ {w}</p>)}
+          <p>{result.problems.length === 0 ? 'Проверка целостности: замечаний нет.' : 'Проверка целостности: замечаний ' + result.problems.length + '.'}</p>
+          {result.problems.slice(0, 5).map((p, i) => <p key={i} className="err small">{p}</p>)}
+          <div className="line"><button className="go" onClick={() => onOpen(result.worldId)}>Открыть мир</button></div>
+        </div>
+      )}
     </div>
   )
 }
@@ -144,7 +176,7 @@ function ArchiveSection({ worldId, onChanged }: { worldId: Id; onChanged: () => 
   )
 }
 
-export function InfoPanel({ world, onClose, onWorldChanged, onItemsChanged }: { world: WorldInfo; onClose: () => void; onWorldChanged: () => void; onItemsChanged: () => void }) {
+export function InfoPanel({ world, onClose, onWorldChanged, onItemsChanged, onOpenWorld }: { world: WorldInfo; onClose: () => void; onWorldChanged: () => void; onItemsChanged: () => void; onOpenWorld: (id: Id) => void }) {
   const [section, setSection] = useState<Section>('main')
   return (
     <Modal title="Информация о мире" onClose={onClose} wide>
@@ -156,7 +188,9 @@ export function InfoPanel({ world, onClose, onWorldChanged, onItemsChanged }: { 
           {section === 'main' && <MainSection world={world} onWorldChanged={onWorldChanged} />}
           {section === 'types' && <TypesPanel worldId={world.id} />}
           {section === 'media' && <MediaSection worldId={world.id} onChanged={onItemsChanged} />}
+          {section === 'theme' && <ThemeSection />}
           {section === 'export' && <ExportSection world={world} />}
+          {section === 'import' && <ImportWorld onImported={onWorldChanged} onOpen={onOpenWorld} />}
           {section === 'archive' && <ArchiveSection worldId={world.id} onChanged={onItemsChanged} />}
         </div>
       </div>

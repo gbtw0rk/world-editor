@@ -1,6 +1,8 @@
 export function downloadJson(filename: string, data: unknown): number {
-  const text = JSON.stringify(data, null, 2)
-  const blob = new Blob([text], { type: 'application/json' })
+  return downloadBlob(filename, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+}
+
+export function downloadBlob(filename: string, blob: Blob): number {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
