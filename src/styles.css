@@ -192,5 +192,13 @@ textarea.field{height:auto;padding:6px 10px;resize:vertical} .field.num{width:64
 .mrow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:.5rem} .mrow:hover{background:var(--neutral-a3)} .mrow .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mthumb{width:40px;height:40px;flex-shrink:0;border-radius:.375rem;object-fit:cover;background:var(--neutral-a3);display:grid;place-items:center;color:var(--muted-foreground)}
 .filebtn{cursor:pointer}
+.row .check{width:14px;height:14px;margin:0;flex-shrink:0;opacity:0;cursor:pointer;accent-color:var(--brand)} .row:hover .check,.row .check:checked,.list.selecting .row .check,.row .check:focus-visible{opacity:1}
+.row.sel{background:var(--neutral-a4)}
+.sq.marked{color:var(--foreground);background:var(--neutral-a4)} .sq{position:relative} .dotbadge{position:absolute;top:1px;right:1px;min-width:12px;height:12px;border-radius:6px;background:var(--brand);color:var(--brand-ink);font-size:.625rem;font-style:normal;line-height:12px;text-align:center}
+.fpop{display:flex;flex-direction:column;gap:6px;margin:0 8px 6px;padding:8px;border-radius:.5rem;max-height:280px;overflow:auto}
+.bulkbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:0 8px 6px;padding:4px 6px;border-radius:.5rem;background:var(--neutral-a4);font-size:.875rem} .bulkbar .count{flex:1 0 calc(100% - 44px);white-space:nowrap;font-weight:500} .bulkbar .ghost{height:28px;padding:0 8px}
+.ghost.danger{color:var(--danger)}
+.sb-msg{margin:0 10px 6px;font-size:.75rem;color:var(--muted-foreground)}
+.list .empty{padding:10px 8px;font-size:.875rem;list-style:none}
 .cardwin,.modal,.menu,.picker,.fpop{background:color-mix(in oklab,var(--float) var(--float-density),transparent)}
 .fpop{background:color-mix(in oklab,var(--float) var(--float-density),transparent)}
