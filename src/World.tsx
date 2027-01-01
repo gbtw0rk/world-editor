@@ -5,6 +5,7 @@ import { itemsRepo } from './data/repos'
 import { seedStandardTypes } from './data/seed'
 import { NewCardDialog } from './CardUI'
 import { Sidebar } from './Sidebar'
+import { TimelineView } from './TimelineView'
 import { InfoPanel } from './InfoPanel'
 import { CardWindow } from './CardWindow'
 
@@ -58,12 +59,14 @@ export function World({ world, onExit, onWorldChanged, onOpenWorld }: { world: W
       <main className="body">
         <Sidebar worldId={world.id} docs={docs} archived={archived} active={active} closed={!sidebar} onActive={setActive} onReload={reload} onAdd={kind => void add(kind)} />
 
-        <section className={'home dots' + (sidebar ? '' : ' full')} aria-label="Главная мира">
+        <section className={'home dots' + (sidebar ? '' : ' full') + (tab === 'world' && current?.kind === 'timeline' ? ' fill' : '')} aria-label="Главная мира">
           {tab !== 'world' ? <p className="muted">Раздел «{tab === 'quill' ? 'Quill' : 'Wiki'}» ещё не реализован.</p> : current ? (
             current.kind === 'card'
               ? <CardWindow key={current.id + ':' + rev} worldId={world.id} itemId={current.id} onClose={() => setActive(null)} onChanged={() => void reload()} onOpen={setActive}
                   onArchive={async () => { await itemsRepo.archive(current.id); setActive(null); await reload() }} />
-              : <><h1>{current.title}</h1><p className="muted">Редактор этого типа будет в отдельном модуле.</p></>
+              : current.kind === 'timeline'
+                ? <TimelineView key={current.id + ':' + rev} worldId={world.id} itemId={current.id} onOpenCard={setActive} onChanged={() => void reload()} />
+                : <><h1>{current.title}</h1><p className="muted">Редактор этого типа будет в отдельном модуле.</p></>
           ) : (
             <>
               <h1 className="welcome">Добро пожаловать<br />в мир: {world.name.toUpperCase()}</h1>
