@@ -3,10 +3,15 @@ import { World } from './World'
 import { Wizard } from './Wizard'
 import type { WorldInfo } from './types'
 import { worldsRepo } from './data/repos'
+import { Modal } from './CardUI'
+import { ImportWorld } from './InfoPanel'
 
 export function App() {
   const [worlds, setWorlds] = useState<WorldInfo[]>([])
   const [screen, setScreen] = useState<'where' | 'wizard' | string>('where')
+  const [importing, setImporting] = useState(false)
+  const refresh = async () => setWorlds(await worldsRepo.list())
+  const openWorld = async (id: string) => { await refresh(); setImporting(false); setScreen(id) }
   useEffect(() => { worldsRepo.list().then(setWorlds) }, [])
   const current = worlds.find(w => w.id === screen)
 
@@ -22,7 +27,7 @@ export function App() {
         <button className="rbtn" title="Новый мир" aria-label="Новый мир" onClick={() => setScreen('wizard')}>＋</button>
       </nav>
       {screen === 'wizard' ? <Wizard onCancel={() => setScreen('where')} onDone={async w => { await worldsRepo.create(w); setWorlds(await worldsRepo.list()); setScreen(w.id) }} />
-        : current ? <World key={current.id} world={current} onExit={() => setScreen('where')} />
+        : current ? <World key={current.id} world={current} onExit={() => setScreen('where')} onWorldChanged={() => void refresh()} onOpenWorld={id => void openWorld(id)} />
         : (
           <div className="stage night">
             <div>
@@ -32,12 +37,14 @@ export function App() {
               </div>
               <div className="nav">
                 <button className="pillbtn" onClick={() => setScreen('wizard')}>Новый мир</button>
+                <button className="pillbtn" onClick={() => setImporting(true)}>Импортировать мир</button>
                 <button className="pillbtn" disabled>Новая кампания</button>
                 <button className="pillbtn" disabled>Новый Quill</button>
               </div>
             </div>
           </div>
         )}
+      {importing && <Modal title="Импорт мира" onClose={() => setImporting(false)}><ImportWorld onImported={() => void refresh()} onOpen={id => void openWorld(id)} /></Modal>}
     </div>
   )
 }

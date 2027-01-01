@@ -6,7 +6,10 @@ import { typesRepo } from './data/types.repo'
 import { propsRepo } from './data/props.repo'
 import { resolveTypeProps, splitProps } from './data/resolve'
 import { makeDateValue, isDateValue } from './data/values'
-import type { Calendar, CardType, DateValue, FDate, Id, Item, PropertyDef, PropType, TypeProp } from './data/model'
+import { defaultTitle, cardRepo } from './data/card.repo'
+import { templatesRepo } from './data/templates.repo'
+import { TemplatesSection } from './TemplatesUI'
+import type { Calendar, CardType, DateValue, FDate, Id, Item, PropertyDef, PropType, Template, TypeProp } from './data/model'
 
 export const PROP_LABEL: Record<PropType, string> = {
   text: 'Текст', longtext: 'Длинный текст', number: 'Число', date: 'Дата', select: 'Выбрать', multiselect: 'Множественный выбор',
@@ -14,17 +17,17 @@ export const PROP_LABEL: Record<PropType, string> = {
 }
 const CREATABLE: PropType[] = ['text', 'longtext', 'number', 'date', 'select', 'multiselect', 'bool', 'links', 'link', 'url', 'color']
 
-function useCatalog(worldId: Id) {
-  const [c, setC] = useState({ types: [] as CardType[], archTypes: [] as CardType[], props: [] as PropertyDef[], archProps: [] as PropertyDef[], typeProps: [] as TypeProp[] })
+export function useCatalog(worldId: Id) {
+  const [c, setC] = useState({ types: [] as CardType[], archTypes: [] as CardType[], props: [] as PropertyDef[], archProps: [] as PropertyDef[], typeProps: [] as TypeProp[], templates: [] as Template[], archTemplates: [] as Template[] })
   const reload = useCallback(async () => {
-    const [types, archTypes, props, archProps, typeProps] = await Promise.all([typesRepo.listActive(worldId), typesRepo.listArchive(worldId), propsRepo.listActive(worldId), propsRepo.listArchive(worldId), db.typeProps.toArray()])
-    setC({ types, archTypes, props, archProps, typeProps })
+    const [types, archTypes, props, archProps, typeProps, templates, archTemplates] = await Promise.all([typesRepo.listActive(worldId), typesRepo.listArchive(worldId), propsRepo.listActive(worldId), propsRepo.listArchive(worldId), db.typeProps.toArray(), templatesRepo.listActive(worldId), templatesRepo.listArchive(worldId)])
+    setC({ types, archTypes, props, archProps, typeProps, templates, archTemplates })
   }, [worldId])
   useEffect(() => { void reload() }, [reload])
   return { ...c, reload }
 }
 
-function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => { const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [onClose])
   return (
     <div className="modal-back" onMouseDown={e => e.target === e.currentTarget && onClose()}>
@@ -57,8 +60,8 @@ export function NewCardDialog({ worldId, onClose, onCreated }: { worldId: Id; on
   const chip = (t: CardType) => <button type="button" key={t.id} className={'chip' + (typeId === t.id ? ' on' : '')} onClick={() => setTypeId(t.id)}>{t.name}</button>
   const create = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title.trim()) return
-    onCreated(await itemsRepo.create(worldId, 'card', title.trim(), null, typeId ? { typeId } : {}))
+    const chosen = cat.types.find(t => t.id === typeId)?.name
+    onCreated(await cardRepo.create(worldId, title.trim() || defaultTitle(chosen), typeId || undefined))
   }
   const addType = async () => {
     if (!newName.trim()) return
@@ -68,7 +71,7 @@ export function NewCardDialog({ worldId, onClose, onCreated }: { worldId: Id; on
   return (
     <Modal title="Новая карточка" onClose={onClose}>
       <form onSubmit={create} className="form">
-        <input className="field" autoFocus placeholder="Название карточки" value={title} onChange={e => setTitle(e.target.value)} />
+        <input className="field" autoFocus placeholder={defaultTitle(cat.types.find(t => t.id === typeId)?.name)} aria-label="Название карточки" value={title} onChange={e => setTitle(e.target.value)} />
         <div className="line"><b>Тип карточки</b><button type="button" className="ghost" onClick={() => setAdding(a => !a)}>＋ Создать новый тип</button></div>
         {adding && (
           <div className="line">
@@ -91,13 +94,13 @@ export function NewCardDialog({ worldId, onClose, onCreated }: { worldId: Id; on
             return all.length > 0 && <div key={root.id} className="line wrap">{all.map(chip)}</div>
           })}
         </div>
-        <button className="go" disabled={!title.trim()}>Создать карточку</button>
+        <button className="go">Создать карточку</button>
       </form>
     </Modal>
   )
 }
 
-function PropertyForm({ onSubmit, label }: { onSubmit: (v: { name: string; type: PropType; config: Record<string, unknown> }) => Promise<void>; label: string }) {
+export function PropertyForm({ onSubmit, label }: { onSubmit: (v: { name: string; type: PropType; config: Record<string, unknown> }) => Promise<void>; label: string }) {
   const [name, setName] = useState(''), [type, setType] = useState<PropType>('text'), [options, setOptions] = useState(''), [range, setRange] = useState(false)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -116,13 +119,14 @@ function PropertyForm({ onSubmit, label }: { onSubmit: (v: { name: string; type:
   )
 }
 
-export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () => void }) {
+export function TypesPanel({ worldId }: { worldId: Id }) {
   const cat = useCatalog(worldId)
   const [tab, setTab] = useState<'types' | 'props'>('types')
   const [sel, setSel] = useState<Id | null>(null)
   const [del, setDel] = useState<{ type: CardType; cards: number; subtypes: number; localProps: number } | null>(null)
   const [moveTo, setMoveTo] = useState<Id | ''>('')
   const [attachId, setAttachId] = useState<Id | ''>('')
+  const [cfg, setCfg] = useState<Id | null>(null)
   const [error, setError] = useState('')
   const run = async (fn: () => Promise<unknown>) => { setError(''); try { await fn() } catch (e) { setError((e as Error).message) } await cat.reload() }
   const current = cat.types.find(t => t.id === sel)
@@ -150,7 +154,7 @@ export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () =>
   }
 
   return (
-    <Modal title="Типы и свойства" onClose={onClose} wide>
+    <div className="types-panel">
       <div className="seg-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'types'} className="tab" onClick={() => setTab('types')}>Типы</button>
         <button role="tab" aria-selected={tab === 'props'} className="tab" onClick={() => setTab('props')}>Свойства</button>
@@ -181,12 +185,30 @@ export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () =>
               </div>
               <div className="line"><b>Свойства типа</b></div>
               {resolved.length === 0 && <p className="muted">Свойств нет.</p>}
-              {resolved.map(r => (
-                <div key={r.def.id} className="trow">
-                  <span className="name">{r.def.name} <span className="muted">· {PROP_LABEL[r.def.type]}{r.inheritedFrom !== current.id ? ' · от «' + typeName(cat.types, r.inheritedFrom) + '»' : ''}</span></span>
-                  {ownIds.has(r.def.id) && <button className="more shown" aria-label="Убрать из типа" title="Убрать из типа (значения сохранятся скрытыми)" onClick={() => void run(() => propsRepo.detach(current.id, r.def.id))}>✕</button>}
-                </div>
-              ))}
+              {resolved.map(r => {
+                const mine = resolved.filter(x => x.inheritedFrom === current.id)
+                const idx = mine.findIndex(x => x.def.id === r.def.id)
+                const move = (delta: -1 | 1) => {
+                  const ids = mine.map(x => x.def.id)
+                  ;[ids[idx], ids[idx + delta]] = [ids[idx + delta], ids[idx]]
+                  void run(() => propsRepo.reorder(current.id, ids))
+                }
+                const tunable = ['select', 'multiselect', 'number', 'date'].includes(r.def.type)
+                return (
+                  <div key={r.def.id}>
+                    <div className="trow">
+                      <span className="name">{r.def.name} <span className="muted">· {PROP_LABEL[r.def.type]}{r.inheritedFrom !== current.id ? ' · от «' + typeName(cat.types, r.inheritedFrom) + '»' : ''}{Object.keys(r.overrides).length ? ' · настроено' : ''}</span></span>
+                      {idx >= 0 && <>
+                        <button className="more shown" aria-label={'Поднять свойство ' + r.def.name} disabled={idx === 0} onClick={() => move(-1)}>↑</button>
+                        <button className="more shown" aria-label={'Опустить свойство ' + r.def.name} disabled={idx === mine.length - 1} onClick={() => move(1)}>↓</button>
+                      </>}
+                      {tunable && <button className="more shown" aria-expanded={cfg === r.def.id} onClick={() => setCfg(cfg === r.def.id ? null : r.def.id)}>Настроить</button>}
+                      {ownIds.has(r.def.id) && <button className="more shown" aria-label="Убрать из типа" title="Убрать из типа (значения сохранятся скрытыми)" onClick={() => void run(() => propsRepo.detach(current.id, r.def.id))}>✕</button>}
+                    </div>
+                    {cfg === r.def.id && <PropOverride key={r.def.id + ':' + JSON.stringify(r.overrides)} def={r.def} overrides={r.overrides} onSave={o => { setCfg(null); void run(() => propsRepo.setOverrides(current.id, r.def.id, o)) }} />}
+                  </div>
+                )
+              })}
               {free.length > 0 && (
                 <div className="line">
                   <select className="field" value={attachId} aria-label="Добавить существующее свойство" onChange={e => setAttachId(e.target.value)}><option value="">Добавить существующее свойство…</option>{free.map(p => <option key={p.id} value={p.id}>{p.name} · {PROP_LABEL[p.type]}</option>)}</select>
@@ -195,6 +217,7 @@ export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () =>
               )}
               <div className="line"><b>Новое свойство этого типа</b></div>
               <PropertyForm label="Создать" onSubmit={v => run(() => propsRepo.create(worldId, { ...v, scope: 'type', ownerTypeId: current.id }))} />
+              <TemplatesSection worldId={worldId} type={current} types={cat.types} templates={cat.templates} archTemplates={cat.archTemplates} run={run} />
             </>}
           </div>
         </div>
@@ -236,7 +259,45 @@ export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () =>
           </div>
         </Modal>
       )}
-    </Modal>
+    </div>
+  )
+}
+
+export function TypesManager({ worldId, onClose }: { worldId: Id; onClose: () => void }) {
+  return <Modal title="Типы и свойства" onClose={onClose} wide><TypesPanel worldId={worldId} /></Modal>
+}
+
+function PropOverride({ def, overrides, onSave }: { def: PropertyDef; overrides: Record<string, unknown>; onSave: (o: Record<string, unknown>) => void }) {
+  const eff = { ...def.config, ...overrides }
+  const [options, setOptions] = useState(((eff.options as string[] | undefined) ?? []).join(', '))
+  const [min, setMin] = useState(typeof eff.min === 'number' ? String(eff.min) : ''), [max, setMax] = useState(typeof eff.max === 'number' ? String(eff.max) : '')
+  const [range, setRange] = useState(!!eff.range), [error, setError] = useState('')
+  const num = (v: string): number | null => v.trim() !== '' && !isNaN(+v) ? +v : null
+  const save = () => {
+    const o: Record<string, unknown> = {}
+    if (def.type === 'select' || def.type === 'multiselect') {
+      const list = options.split(',').map(x => x.trim()).filter(Boolean)
+      if (list.length === 0) { setError('Нужен хотя бы один вариант'); return }
+      if (JSON.stringify(list) !== JSON.stringify(def.config.options ?? [])) o.options = list
+    }
+    if (def.type === 'number') {
+      const lo = num(min), hi = num(max)
+      if (lo !== null && hi !== null && lo > hi) { setError('Минимум больше максимума'); return }
+      if (lo !== (typeof def.config.min === 'number' ? def.config.min : null)) o.min = lo
+      if (hi !== (typeof def.config.max === 'number' ? def.config.max : null)) o.max = hi
+    }
+    if (def.type === 'date' && range !== !!def.config.range) o.range = range
+    onSave(o)
+  }
+  return (
+    <div className="cfgbox" role="group" aria-label={'Настройки свойства ' + def.name}>
+      {(def.type === 'select' || def.type === 'multiselect') && <input className="field" aria-label="Варианты через запятую" placeholder="Варианты через запятую" value={options} onChange={e => setOptions(e.target.value)} />}
+      {def.type === 'number' && <div className="line"><input className="field" type="number" aria-label="Минимум" placeholder="Минимум" value={min} onChange={e => setMin(e.target.value)} /><input className="field" type="number" aria-label="Максимум" placeholder="Максимум" value={max} onChange={e => setMax(e.target.value)} /></div>}
+      {def.type === 'date' && <label className="check"><input type="checkbox" checked={range} onChange={e => setRange(e.target.checked)} />Период</label>}
+      {error && <p className="err" role="alert">{error}</p>}
+      <div className="line"><button type="button" className="pillbtn" onClick={save}>Сохранить</button><button type="button" className="ghost" onClick={() => onSave({})}>Сбросить до унаследованного</button></div>
+      <p className="muted small">Настройка действует только для этого типа и его подтипов. Тип значения не меняется.</p>
+    </div>
   )
 }
 
@@ -300,7 +361,7 @@ export function PropertyBlock({ worldId, itemId }: { worldId: Id; itemId: Id }) 
     switch (def.type) {
       case 'text': return <input className="field" aria-label={def.name} value={(v as string) ?? ''} onChange={e => setVal(def.id, e.target.value)} />
       case 'longtext': return <textarea className="field" aria-label={def.name} rows={3} value={(v as string) ?? ''} onChange={e => setVal(def.id, e.target.value)} />
-      case 'number': return <input className="field" type="number" aria-label={def.name} value={(v as number) ?? ''} onChange={e => setVal(def.id, e.target.value === '' ? undefined : +e.target.value)} />
+      case 'number': return <input className="field" type="number" aria-label={def.name} min={typeof config.min === 'number' ? config.min : undefined} max={typeof config.max === 'number' ? config.max : undefined} value={(v as number) ?? ''} onChange={e => setVal(def.id, e.target.value === '' ? undefined : +e.target.value)} />
       case 'url': return <input className="field" type="url" aria-label={def.name} placeholder="https://" value={(v as string) ?? ''} onChange={e => setVal(def.id, e.target.value)} />
       case 'color': return <input type="color" aria-label={def.name} value={(v as string) ?? '#888888'} onChange={e => setVal(def.id, e.target.value)} />
       case 'bool': return <input type="checkbox" aria-label={def.name} checked={!!v} onChange={e => setVal(def.id, e.target.checked || undefined)} />
@@ -314,12 +375,6 @@ export function PropertyBlock({ worldId, itemId }: { worldId: Id; itemId: Id }) 
   }
   return (
     <section className="pblock" aria-label="Свойства карточки">
-      <div className="line"><b>Тип</b>
-        <select className="field" aria-label="Тип карточки" value={item.typeId ?? ''} onChange={e => void save({ typeId: e.target.value || undefined })}>
-          <option value="">Без типа</option>
-          {cat.types.map(t => <option key={t.id} value={t.id}>{t.parentId ? typeName(cat.types, t.parentId) + ' / ' : ''}{t.name}</option>)}
-        </select>
-      </div>
       {resolved.length === 0 && <p className="muted">{item.typeId ? 'У этого типа нет свойств. Добавьте их в «Типы».' : 'Выберите тип, чтобы появились свойства.'}</p>}
       {resolved.map(r => <div key={r.def.id} className="prow"><label className="plabel">{r.def.name}</label><div className="pval">{editor(r.def, r.config)}</div></div>)}
       {hidden > 0 && <p className="muted small">Скрытых значений от других типов: {hidden}. Они вернутся, если вернуть прежний тип.</p>}
